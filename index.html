@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Steel Bar Bill Calculator</title>
+<meta name="description" content="Professional steel bar bill calculator for Tata, Kamadhenu NXT, Birla and Raja Ram with automatic weight and price calculations.">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --blue: #1a73e8;
+    --blue-dark: #1558b0;
+    --blue-light: #e8f0fe;
+    --red: #d93025;
+    --red-hover: #b3261e;
+    --green: #188038;
+    --gray-50: #f8f9fa;
+    --gray-100: #f1f3f4;
+    --gray-200: #e8eaed;
+    --gray-400: #bdc1c6;
+    --gray-600: #80868b;
+    --gray-700: #5f6368;
+    --gray-900: #202124;
+    --shadow-sm: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.06);
+    --shadow-md: 0 4px 12px rgba(0,0,0,0.1), 0 2px 4px rgba(0,0,0,0.06);
+    --shadow-lg: 0 10px 30px rgba(0,0,0,0.12), 0 4px 8px rgba(0,0,0,0.08);
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+
+  html { font-size: 16px; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    background: var(--gray-50);
+    color: var(--gray-900);
+    line-height: 1.5;
+    min-height: 100vh;
+  }
+
+  .app-header {
+    background: var(--blue);
+    color: #fff;
+    padding: 18px 20px;
+    text-align: center;
+    box-shadow: var(--shadow-md);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .app-header h1 { font-size: 1.25rem; font-weight: 600; letter-spacing: 0.02em; }
+
+  .container {
+    max-width: 850px;
+    margin: 0 auto;
+    padding: 16px;
+  }
+
+  .card {
+    background: #fff;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+    padding: 20px;
+    margin-bottom: 16px;
+    transition: box-shadow 0.2s;
+  }
+  .card:hover { box-shadow: var(--shadow-md); }
+
+  .card-title {
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--blue);
+    margin-bottom: 16px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid var(--blue-light);
+  }
+
+  /* Company selector */
+  .company-group { display: flex; flex-direction: column; gap: 6px; }
+  .company-group label { font-size: 0.875rem; font-weight: 500; color: var(--gray-700); }
+  .company-group select {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1.5px solid var(--gray-200);
+    border-radius: var(--radius-sm);
+    font-size: 1rem;
+    background: #fff;
+    color: var(--gray-900);
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%235f6368' d='M2 4l4 4 4-4'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+    cursor: pointer;
+    transition: border-color 0.2s;
+  }
+  .company-group select:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px rgba(26,115,232,0.15); }
+
+  /* Bar rows */
+  .bar-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
+    gap: 10px;
+    align-items: end;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--gray-100);
+    animation: fadeIn 0.2s ease;
+  }
+  .bar-row:last-of-type { border-bottom: none; }
+
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
+
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label { font-size: 0.8rem; font-weight: 500; color: var(--gray-600); }
+  .field select, .field input {
+    padding: 11px 12px;
+    border: 1.5px solid var(--gray-200);
+    border-radius: var(--radius-sm);
+    font-size: 1rem;
+    background: #fff;
+    color: var(--gray-900);
+    transition: border-color 0.2s;
+  }
+  .field select {
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%235f6368' d='M2 4l4 4 4-4'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    cursor: pointer;
+  }
+  .field input[type="number"] { -moz-appearance: textfield; }
+  .field input[type="number"]::-webkit-inner-spin-button,
+  .field input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+  .field select:focus, .field input:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px rgba(26,115,232,0.15); }
+
+  .btn-remove {
+    padding: 10px 14px;
+    background: var(--red);
+    color: #fff;
+    border: none;
+    border-radius: var(--radius-sm);
+    font-size: 0.85rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.1s;
+    white-space: nowrap;
+  }
+  .btn-remove:hover { background: var(--red-hover); }
+  .btn-remove:active { transform: scale(0.96); }
+
+  .btn-add {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 12px;
+    padding: 10px 18px;
+    background: var(--blue-light);
+    color: var(--blue);
+    border: 1.5px dashed var(--blue);
+    border-radius: var(--radius-sm);
+    font-size: 0.9rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .btn-add:hover { background: #d2e3fc; }
+
+  /* Price inputs */
+  .price-section { margin-top: 0; }
+  .price-inputs { display: flex; flex-direction: column; gap: 12px; }
+  .price-field { display: flex; flex-direction: column; gap: 4px; }
+  .price-field label { font-size: 0.85rem; font-weight: 500; color: var(--gray-700); }
+  .price-field input {
+    padding: 11px 12px;
+    border: 1.5px solid var(--gray-200);
+    border-radius: var(--radius-sm);
+    font-size: 1rem;
+    transition: border-color 0.2s;
+  }
+  .price-field input:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px rgba(26,115,232,0.15); }
+
+  /* Items table */
+  .items-table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 0.9rem; }
+  .items-table th {
+    text-align: left;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--gray-600);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 8px 10px;
+    border-bottom: 2px solid var(--gray-200);
+  }
+  .items-table td {
+    padding: 10px;
+    border-bottom: 1px solid var(--gray-100);
+    color: var(--gray-900);
+  }
+  .items-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .items-table tr:last-child td { border-bottom: none; }
+
+  /* Summary */
+  .summary-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 10px 0;
+    font-size: 0.95rem;
+    border-bottom: 1px solid var(--gray-100);
+  }
+  .summary-row:last-child { border-bottom: none; }
+  .summary-row .label { color: var(--gray-700); }
+  .summary-row .value { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .summary-row.grand {
+    border-top: 2px solid var(--gray-900);
+    border-bottom: none;
+    margin-top: 4px;
+    padding-top: 14px;
+    font-size: 1.1rem;
+  }
+  .summary-row.grand .label { color: var(--gray-900); font-weight: 700; }
+  .summary-row.grand .value { color: var(--blue); font-weight: 700; }
+  .summary-row.discount .value { color: var(--red); }
+
+  /* Create Bill button */
+  .btn-bill {
+    display: block;
+    width: 100%;
+    padding: 16px;
+    background: var(--blue);
+    color: #fff;
+    border: none;
+    border-radius: var(--radius);
+    font-size: 1.1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.1s, box-shadow 0.2s;
+    box-shadow: var(--shadow-md);
+    margin-bottom: 30px;
+  }
+  .btn-bill:hover { background: var(--blue-dark); box-shadow: var(--shadow-lg); }
+  .btn-bill:active { transform: scale(0.98); }
+
+  /* Bill overlay */
+  .bill-overlay {
+    position: fixed;
+    inset: 0;
+    background: var(--gray-50);
+    z-index: 1000;
+    overflow-y: auto;
+    display: none;
+    animation: slideUp 0.3s ease;
+  }
+  .bill-overlay.active { display: block; }
+  @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+  .bill-container {
+    max-width: 650px;
+    margin: 0 auto;
+    padding: 20px;
+  }
+
+  .bill-header {
+    text-align: center;
+    margin-bottom: 20px;
+    padding-bottom: 16px;
+    border-bottom: 3px double var(--gray-400);
+  }
+  .bill-header h2 { font-size: 1.4rem; font-weight: 700; letter-spacing: 0.06em; color: var(--gray-900); }
+  .bill-meta { display: flex; justify-content: space-between; margin-top: 10px; font-size: 0.85rem; color: var(--gray-600); }
+
+  .bill-table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 0.9rem; }
+  .bill-table th {
+    background: var(--gray-100);
+    padding: 10px 8px;
+    text-align: left;
+    font-size: 0.78rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    border-bottom: 2px solid var(--gray-300);
+    color: var(--gray-700);
+  }
+  .bill-table td {
+    padding: 10px 8px;
+    border-bottom: 1px solid var(--gray-100);
+  }
+  .bill-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .bill-table th.num { text-align: right; }
+
+  .bill-summary {
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 2px solid var(--gray-200);
+  }
+  .bill-summary-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 0;
+    font-size: 0.95rem;
+  }
+  .bill-summary-row .label { color: var(--gray-700); }
+  .bill-summary-row .value { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .bill-summary-row.bill-grand {
+    border-top: 2px solid var(--gray-900);
+    margin-top: 8px;
+    padding-top: 14px;
+    font-size: 1.15rem;
+  }
+  .bill-summary-row.bill-grand .label { font-weight: 700; }
+  .bill-summary-row.bill-grand .value { color: var(--blue); font-weight: 700; }
+  .bill-summary-row.bill-discount .value { color: var(--red); }
+
+  .btn-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 24px;
+    margin-bottom: 30px;
+    padding: 12px 24px;
+    background: var(--gray-100);
+    color: var(--gray-700);
+    border: 1.5px solid var(--gray-200);
+    border-radius: var(--radius-sm);
+    font-size: 0.95rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .btn-back:hover { background: var(--gray-200); }
+
+  .hidden { display: none !important; }
+
+  .error-toast {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--red);
+    color: #fff;
+    padding: 12px 24px;
+    border-radius: var(--radius-sm);
+    font-size: 0.9rem;
+    font-weight: 500;
+    box-shadow: var(--shadow-lg);
+    z-index: 2000;
+    animation: toastIn 0.3s ease;
+  }
+  @keyframes toastIn { from { opacity: 0; transform: translateX(-50%) translateY(10px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
+
+  /* Responsive */
+  @media (max-width: 600px) {
+    .container { padding: 10px; }
+    .card { padding: 16px; }
+    .bar-row {
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .bar-row .btn-remove {
+      grid-column: 1 / -1;
+      justify-self: stretch;
+    }
+    .bill-meta { flex-direction: column; gap: 4px; text-align: center; }
+    .bill-table { font-size: 0.82rem; }
+    .bill-table th, .bill-table td { padding: 8px 5px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <h1>Steel Bar Bill Calculator</h1>
+</header>
+
+<main class="container">
+
+  <!-- Company Selection -->
+  <section class="card" id="companyCard">
+    <div class="card-title">Select Company</div>
+    <div class="company-group">
+      <label for="companySelect">Company</label>
+      <select id="companySelect">
+        <option value="">— Choose Company —</option>
+        <option value="tata">Tata</option>
+        <option value="kamadhenu">Kamadhenu NXT</option>
+        <option value="birla">Birla</option>
+        <option value="rajaram">Raja Ram</option>
+      </select>
+    </div>
+  </section>
+
+  <!-- Bar Selection -->
+  <section class="card" id="barCard">
+    <div class="card-title">Select Bar Sizes &amp; Quantity</div>
+    <div id="barRows"></div>
+    <button type="button" class="btn-add" id="addRowBtn">＋ Add Bar Size</button>
+  </section>
+
+  <!-- Price Inputs — Tata Discount -->
+  <section class="card hidden" id="tataPriceCard">
+    <div class="card-title">Tata — Discount</div>
+    <div class="price-inputs">
+      <div class="price-field">
+        <label for="tataDiscount">Discount (%)</label>
+        <input type="number" id="tataDiscount" min="0" max="100" step="any" placeholder="e.g. 5" value="">
+      </div>
+    </div>
+  </section>
+
+  <!-- Price Inputs — Kamadhenu NXT -->
+  <section class="card hidden" id="kamadhenuPriceCard">
+    <div class="card-title">Kamadhenu NXT — Price per KG</div>
+    <div class="price-inputs">
+      <div class="price-field hidden" id="kamadhenu8mmField">
+        <label for="kamadhenu8mmPrice">8 mm — Price per KG (₹)</label>
+        <input type="number" id="kamadhenu8mmPrice" min="0" step="any" placeholder="e.g. 52">
+      </div>
+      <div class="price-field hidden" id="kamadhenuOtherField">
+        <label for="kamadhenuOtherPrice">All Other Sizes — Common Price per KG (₹)</label>
+        <input type="number" id="kamadhenuOtherPrice" min="0" step="any" placeholder="e.g. 55">
+      </div>
+    </div>
+  </section>
+
+  <!-- Price Inputs — Birla -->
+  <section class="card hidden" id="birlaPriceCard">
+    <div class="card-title">Birla — Price per KG</div>
+    <div class="price-inputs">
+      <div class="price-field hidden" id="birla8mmField">
+        <label for="birla8mmPrice">8 mm — Price per KG (₹)</label>
+        <input type="number" id="birla8mmPrice" min="0" step="any" placeholder="e.g. 52">
+      </div>
+      <div class="price-field hidden" id="birlaOtherField">
+        <label for="birlaOtherPrice">All Other Sizes — Common Price per KG (₹)</label>
+        <input type="number" id="birlaOtherPrice" min="0" step="any" placeholder="e.g. 55">
+      </div>
+    </div>
+  </section>
+
+  <!-- Price Inputs — Raja Ram -->
+  <section class="card hidden" id="rajaramPriceCard">
+    <div class="card-title">Raja Ram — Price per KG</div>
+    <div class="price-inputs">
+      <div class="price-field hidden" id="rajaram8mmField">
+        <label for="rajaram8mmPrice">8 mm — Price per KG (₹)</label>
+        <input type="number" id="rajaram8mmPrice" min="0" step="any" placeholder="e.g. 52">
+      </div>
+      <div class="price-field hidden" id="rajaramOtherField">
+        <label for="rajaramOtherPrice">All Other Sizes — Common Price per KG (₹)</label>
+        <input type="number" id="rajaramOtherPrice" min="0" step="any" placeholder="e.g. 55">
+      </div>
+    </div>
+  </section>
+
+  <!-- Calculation Table -->
+  <section class="card hidden" id="calcCard">
+    <div class="card-title">Calculation</div>
+    <div style="overflow-x:auto;">
+      <table class="items-table" id="calcTable">
+        <thead>
+          <tr>
+            <th>Size</th>
+            <th>Bars</th>
+            <th class="num">Wt/Bar</th>
+            <th class="num">Total Wt</th>
+            <th class="num">Rate</th>
+            <th class="num">Amount</th>
+          </tr>
+        </thead>
+        <tbody id="calcBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Summary -->
+  <section class="card hidden" id="summaryCard">
+    <div class="card-title">Summary</div>
+    <div id="summaryContent"></div>
+  </section>
+
+  <!-- Create Bill Button -->
+  <button type="button" class="btn-bill hidden" id="createBillBtn">Create Bill</button>
+
+</main>
+
+<!-- Bill Overlay -->
+<div class="bill-overlay" id="billOverlay">
+  <div class="bill-container" id="billContent"></div>
+</div>
+
+<!-- Error Toast container -->
+<div id="toastContainer"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ── Data ────────────────────────────────────────────────── */
+  const SIZES = [6, 8, 10, 12, 16, 20, 25, 32];
+
+  const TATA_WEIGHTS = { 6:2.66, 8:4.74, 10:7.40, 12:10.66, 16:18.96, 20:29.64, 25:46.20, 32:75.80 };
+  const TATA_PRICES  = { 6:227, 8:387, 10:590, 12:833, 16:1482, 20:2316, 25:3611, 32:5964 };
+
+  const STD_WEIGHTS = { 6:2.67, 8:4.74, 10:7.40, 12:10.67, 16:18.96, 20:29.63, 25:46.30, 32:75.80 };
+
+  /* ── DOM refs ────────────────────────────────────────────── */
+  const companySelect     = document.getElementById('companySelect');
+  const barRowsContainer  = document.getElementById('barRows');
+  const addRowBtn         = document.getElementById('addRowBtn');
+
+  const tataPriceCard     = document.getElementById('tataPriceCard');
+  const tataDiscountInput = document.getElementById('tataDiscount');
+
+  const kamadhenuPriceCard = document.getElementById('kamadhenuPriceCard');
+  const kamadhenu8mmField  = document.getElementById('kamadhenu8mmField');
+  const kamadhenuOtherField= document.getElementById('kamadhenuOtherField');
+  const kamadhenu8mmInput  = document.getElementById('kamadhenu8mmPrice');
+  const kamadhenuOtherInput= document.getElementById('kamadhenuOtherPrice');
+
+  const birlaPriceCard   = document.getElementById('birlaPriceCard');
+  const birla8mmField    = document.getElementById('birla8mmField');
+  const birlaOtherField  = document.getElementById('birlaOtherField');
+  const birla8mmInput    = document.getElementById('birla8mmPrice');
+  const birlaOtherInput  = document.getElementById('birlaOtherPrice');
+
+  const rajaramPriceCard  = document.getElementById('rajaramPriceCard');
+  const rajaram8mmField   = document.getElementById('rajaram8mmField');
+  const rajaramOtherField = document.getElementById('rajaramOtherField');
+  const rajaram8mmInput   = document.getElementById('rajaram8mmPrice');
+  const rajaramOtherInput = document.getElementById('rajaramOtherPrice');
+
+  const calcCard      = document.getElementById('calcCard');
+  const calcBody      = document.getElementById('calcBody');
+  const summaryCard   = document.getElementById('summaryCard');
+  const summaryContent= document.getElementById('summaryContent');
+  const createBillBtn = document.getElementById('createBillBtn');
+  const billOverlay   = document.getElementById('billOverlay');
+  const billContent   = document.getElementById('billContent');
+
+  /* ── State ───────────────────────────────────────────────── */
+  let rowId = 0;
+
+  /* ── Helpers ─────────────────────────────────────────────── */
+  function formatINR(n) {
+    const fixed = Math.abs(n).toFixed(2);
+    const [intPart, decPart] = fixed.split('.');
+    let formatted = '';
+    if (intPart.length <= 3) {
+      formatted = intPart;
+    } else {
+      formatted = intPart.slice(-3);
+      let rest = intPart.slice(0, -3);
+      while (rest.length > 2) {
+        formatted = rest.slice(-2) + ',' + formatted;
+        rest = rest.slice(0, -2);
+      }
+      if (rest.length > 0) formatted = rest + ',' + formatted;
+    }
+    return (n < 0 ? '-' : '') + '₹' + formatted + '.' + decPart;
+  }
+
+  function show(el) { el.classList.remove('hidden'); }
+  function hide(el) { el.classList.add('hidden'); }
+
+  function toast(msg) {
+    const t = document.createElement('div');
+    t.className = 'error-toast';
+    t.textContent = msg;
+    document.getElementById('toastContainer').appendChild(t);
+    setTimeout(() => t.remove(), 3000);
+  }
+
+  function getCompanyName(val) {
+    return { tata: 'Tata', kamadhenu: 'Kamadhenu NXT', birla: 'Birla', rajaram: 'Raja Ram' }[val] || '';
+  }
+
+  /* ── Bar rows ────────────────────────────────────────────── */
+  function createBarRow(defaultSize, defaultQty) {
+    const id = ++rowId;
+    const row = document.createElement('div');
+    row.className = 'bar-row';
+    row.dataset.id = id;
+
+    const sizeOpts = SIZES.map(s => `<option value="${s}" ${s === defaultSize ? 'selected' : ''}>${s} mm</option>`).join('');
+
+    row.innerHTML = `
+      <div class="field">
+        <label for="size_${id}">Bar Size</label>
+        <select id="size_${id}" data-role="size">${sizeOpts}</select>
+      </div>
+      <div class="field">
+        <label for="qty_${id}">No. of Bars</label>
+        <input type="number" id="qty_${id}" data-role="qty" min="0" step="1" value="${defaultQty}">
+      </div>
+      <button type="button" class="btn-remove" data-role="remove" title="Remove row">✕ Remove</button>
+    `;
+    barRowsContainer.appendChild(row);
+  }
+
+  function getBarRows() {
+    const rows = [];
+    barRowsContainer.querySelectorAll('.bar-row').forEach(row => {
+      const size = parseInt(row.querySelector('[data-role="size"]').value);
+      const qty  = parseInt(row.querySelector('[data-role="qty"]').value) || 0;
+      rows.push({ size, qty });
+    });
+    return rows;
+  }
+
+  function getSelectedSizes() {
+    const sizes = new Set();
+    getBarRows().forEach(r => sizes.add(r.size));
+    return sizes;
+  }
+
+  /* ── Price field visibility ──────────────────────────────── */
+  function updatePriceFields() {
+    const company = companySelect.value;
+    const sizes = getSelectedSizes();
+    const has8  = sizes.has(8);
+    const hasOther = [...sizes].some(s => s !== 8);
+
+    // Kamadhenu NXT
+    if (company === 'kamadhenu') {
+      has8 ? show(kamadhenu8mmField) : hide(kamadhenu8mmField);
+      hasOther ? show(kamadhenuOtherField) : hide(kamadhenuOtherField);
+    }
+    // Birla
+    if (company === 'birla') {
+      has8 ? show(birla8mmField) : hide(birla8mmField);
+      hasOther ? show(birlaOtherField) : hide(birlaOtherField);
+    }
+    // Raja Ram
+    if (company === 'rajaram') {
+      has8 ? show(rajaram8mmField) : hide(rajaram8mmField);
+      hasOther ? show(rajaramOtherField) : hide(rajaramOtherField);
+    }
+  }
+
+  /* ── Calculation ─────────────────────────────────────────── */
+  function recalculate() {
+    const company = companySelect.value;
+    if (!company) {
+      hide(calcCard); hide(summaryCard); hide(createBillBtn);
+      return;
+    }
+
+    const rows = getBarRows();
+    updatePriceFields();
+
+    const isTata = company === 'tata';
+    const weights = isTata ? TATA_WEIGHTS : STD_WEIGHTS;
+
+    // Get price inputs for non-Tata companies
+    let price8mm = 0, priceOther = 0;
+    if (company === 'kamadhenu') {
+      price8mm   = parseFloat(kamadhenu8mmInput.value) || 0;
+      priceOther = parseFloat(kamadhenuOtherInput.value) || 0;
+    } else if (company === 'birla') {
+      price8mm   = parseFloat(birla8mmInput.value) || 0;
+      priceOther = parseFloat(birlaOtherInput.value) || 0;
+    } else if (company === 'rajaram') {
+      price8mm   = parseFloat(rajaram8mmInput.value) || 0;
+      priceOther = parseFloat(rajaramOtherInput.value) || 0;
+    }
+
+    // Build table
+    let html = '';
+    let grossTotal = 0;
+    let totalWeight = 0;
+
+    rows.forEach(r => {
+      if (r.qty <= 0) return;
+      const wt = weights[r.size];
+      const totalWt = wt * r.qty;
+      totalWeight += totalWt;
+
+      let rate = 0, amount = 0;
+      if (isTata) {
+        rate = TATA_PRICES[r.size];
+        amount = rate * r.qty;
+      } else {
+        rate = r.size === 8 ? price8mm : priceOther;
+        amount = totalWt * rate;
+      }
+      grossTotal += amount;
+
+      const rateDisplay = isTata ? (formatINR(rate) + '/bar') : (formatINR(rate) + '/kg');
+
+      html += `<tr>
+        <td>${r.size} mm</td>
+        <td>${r.qty}</td>
+        <td class="num">${wt.toFixed(2)} kg</td>
+        <td class="num">${totalWt.toFixed(2)} kg</td>
+        <td class="num">${rateDisplay}</td>
+        <td class="num">${formatINR(amount)}</td>
+      </tr>`;
+    });
+
+    if (html) {
+      show(calcCard);
+      calcBody.innerHTML = html;
+    } else {
+      hide(calcCard);
+      calcBody.innerHTML = '';
+    }
+
+    // Discount (Tata only)
+    let discount = 0;
+    if (isTata) {
+      const discPct = parseFloat(tataDiscountInput.value) || 0;
+      discount = grossTotal * discPct / 100;
+    }
+
+    // Transport & Hamali
+    const transportHamali = Math.floor((totalWeight * 12) / 10);
+
+    // Grand Total
+    let grandTotal;
+    if (isTata) {
+      grandTotal = grossTotal - discount + transportHamali;
+    } else {
+      grandTotal = grossTotal + transportHamali;
+    }
+
+    // Summary
+    let summaryHTML = '';
+    summaryHTML += `<div class="summary-row"><span class="label">Gross Total</span><span class="value">${formatINR(grossTotal)}</span></div>`;
+
+    if (isTata) {
+      summaryHTML += `<div class="summary-row discount"><span class="label">Discount</span><span class="value">-${formatINR(discount)}</span></div>`;
+    }
+
+    summaryHTML += `<div class="summary-row"><span class="label">Transport &amp; Hamali</span><span class="value">${formatINR(transportHamali)}</span></div>`;
+    summaryHTML += `<div class="summary-row grand"><span class="label">GRAND TOTAL</span><span class="value">${formatINR(grandTotal)}</span></div>`;
+
+    summaryContent.innerHTML = summaryHTML;
+    show(summaryCard);
+    show(createBillBtn);
+  }
+
+  /* ── Company change ──────────────────────────────────────── */
+  function onCompanyChange() {
+    const company = companySelect.value;
+    hide(tataPriceCard);
+    hide(kamadhenuPriceCard);
+    hide(birlaPriceCard);
+    hide(rajaramPriceCard);
+
+    if (company === 'tata') show(tataPriceCard);
+    if (company === 'kamadhenu') show(kamadhenuPriceCard);
+    if (company === 'birla') show(birlaPriceCard);
+    if (company === 'rajaram') show(rajaramPriceCard);
+
+    recalculate();
+  }
+
+  /* ── Create Bill ─────────────────────────────────────────── */
+  function createBill() {
+    const company = companySelect.value;
+    if (!company) { toast('Please select a company.'); return; }
+
+    const rows = getBarRows().filter(r => r.qty > 0);
+    if (rows.length === 0) { toast('Please add at least one bar with quantity > 0.'); return; }
+
+    const isTata = company === 'tata';
+    const weights = isTata ? TATA_WEIGHTS : STD_WEIGHTS;
+
+    let price8mm = 0, priceOther = 0;
+    if (company === 'kamadhenu') {
+      price8mm   = parseFloat(kamadhenu8mmInput.value) || 0;
+      priceOther = parseFloat(kamadhenuOtherInput.value) || 0;
+    } else if (company === 'birla') {
+      price8mm   = parseFloat(birla8mmInput.value) || 0;
+      priceOther = parseFloat(birlaOtherInput.value) || 0;
+    } else if (company === 'rajaram') {
+      price8mm   = parseFloat(rajaram8mmInput.value) || 0;
+      priceOther = parseFloat(rajaramOtherInput.value) || 0;
+    }
+
+    let grossTotal = 0, totalWeight = 0;
+    let tableRows = '';
+
+    rows.forEach(r => {
+      const wt = weights[r.size];
+      const totalWt = wt * r.qty;
+      totalWeight += totalWt;
+
+      let rate, amount;
+      if (isTata) {
+        rate = TATA_PRICES[r.size];
+        amount = rate * r.qty;
+      } else {
+        rate = r.size === 8 ? price8mm : priceOther;
+        amount = totalWt * rate;
+      }
+      grossTotal += amount;
+
+      const rateDisplay = isTata ? formatINR(rate) + '/bar' : formatINR(rate) + '/kg';
+
+      tableRows += `<tr>
+        <td>${r.size} mm</td>
+        <td class="num">${r.qty}</td>
+        <td class="num">${totalWt.toFixed(2)} kg</td>
+        <td class="num">${rateDisplay}</td>
+        <td class="num">${formatINR(amount)}</td>
+      </tr>`;
+    });
+
+    let discount = 0;
+    if (isTata) {
+      const discPct = parseFloat(tataDiscountInput.value) || 0;
+      discount = grossTotal * discPct / 100;
+    }
+
+    const transportHamali = Math.floor((totalWeight * 12) / 10);
+    const grandTotal = isTata ? grossTotal - discount + transportHamali : grossTotal + transportHamali;
+
+    const today = new Date();
+    const dateStr = today.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+
+    let summaryRows = '';
+    summaryRows += `<div class="bill-summary-row"><span class="label">Total Weight</span><span class="value">${totalWeight.toFixed(2)} kg</span></div>`;
+    summaryRows += `<div class="bill-summary-row"><span class="label">Item Total</span><span class="value">${formatINR(grossTotal)}</span></div>`;
+
+    if (isTata && discount > 0) {
+      summaryRows += `<div class="bill-summary-row bill-discount"><span class="label">Discount</span><span class="value">-${formatINR(discount)}</span></div>`;
+    }
+
+    summaryRows += `<div class="bill-summary-row"><span class="label">Transport &amp; Hamali</span><span class="value">${formatINR(transportHamali)}</span></div>`;
+    summaryRows += `<div class="bill-summary-row bill-grand"><span class="label">GRAND TOTAL</span><span class="value">${formatINR(grandTotal)}</span></div>`;
+
+    billContent.innerHTML = `
+      <div class="bill-header">
+        <h2>STEEL BILL</h2>
+        <div class="bill-meta">
+          <span>${dateStr}</span>
+          <span>Company: <strong>${getCompanyName(company)}</strong></span>
+        </div>
+      </div>
+      <table class="bill-table">
+        <thead>
+          <tr>
+            <th>Size</th>
+            <th class="num">Bars</th>
+            <th class="num">Weight</th>
+            <th class="num">Rate</th>
+            <th class="num">Amount</th>
+          </tr>
+        </thead>
+        <tbody>${tableRows}</tbody>
+      </table>
+      <div class="bill-summary">${summaryRows}</div>
+      <button type="button" class="btn-back" id="backBtn">← Back to Calculator</button>
+    `;
+
+    show(billOverlay);
+    billOverlay.classList.add('active');
+    document.getElementById('backBtn').addEventListener('click', closeBill);
+  }
+
+  function closeBill() {
+    billOverlay.classList.remove('active');
+    hide(billOverlay);
+  }
+
+  /* ── Event wiring ────────────────────────────────────────── */
+  companySelect.addEventListener('change', onCompanyChange);
+  addRowBtn.addEventListener('click', () => { createBarRow(6, 1); recalculate(); });
+
+  barRowsContainer.addEventListener('click', e => {
+    if (e.target.dataset.role === 'remove') {
+      const row = e.target.closest('.bar-row');
+      if (barRowsContainer.children.length > 1) {
+        row.remove();
+        recalculate();
+      } else {
+        toast('At least one bar row is required.');
+      }
+    }
+  });
+
+  barRowsContainer.addEventListener('change', recalculate);
+  barRowsContainer.addEventListener('input', recalculate);
+
+  tataDiscountInput.addEventListener('input', recalculate);
+  kamadhenu8mmInput.addEventListener('input', recalculate);
+  kamadhenuOtherInput.addEventListener('input', recalculate);
+  birla8mmInput.addEventListener('input', recalculate);
+  birlaOtherInput.addEventListener('input', recalculate);
+  rajaram8mmInput.addEventListener('input', recalculate);
+  rajaramOtherInput.addEventListener('input', recalculate);
+
+  createBillBtn.addEventListener('click', createBill);
+
+  /* ── Init ────────────────────────────────────────────────── */
+  createBarRow(6, 1);
+
+})();
+</script>
+
+</body>
+</html>
