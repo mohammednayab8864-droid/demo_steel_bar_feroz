@@ -670,10 +670,37 @@ select:focus, input[type="number"]:focus {
       </button>
     </section>
 
-    <!-- ── STEP 3: Pricing ──────────────────────────── -->
-    <section class="card hidden" id="pricingCard">
+    <!-- ── STEP 3: Binding Wire ─────────────── -->
+    <section class="card" id="bindingWireCard">
       <div class="card-header">
         <div class="step-number">3</div>
+        <div class="card-title">Binding Wire (Optional)</div>
+      </div>
+      
+      <div class="bar-row" style="grid-template-columns: 1fr 1fr 1fr; margin-bottom: 0;">
+        <div class="form-group">
+          <label for="bwCompany">Brand</label>
+          <select id="bwCompany">
+            <option value="none" selected>None</option>
+            <option value="tata">Tata Wiron</option>
+            <option value="other">Other Brand</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="bwQty">Quantity (KG)</label>
+          <input type="number" id="bwQty" min="0" step="0.1" placeholder="e.g. 5">
+        </div>
+        <div class="form-group">
+          <label for="bwPrice">Price per KG (₹)</label>
+          <input type="number" id="bwPrice" min="0" step="any" placeholder="e.g. 90">
+        </div>
+      </div>
+    </section>
+
+    <!-- ── STEP 4: Pricing ──────────────────────────── -->
+    <section class="card hidden" id="pricingCard">
+      <div class="card-header">
+        <div class="step-number">4</div>
         <div class="card-title" id="pricingTitle">Pricing Configuration</div>
       </div>
 
@@ -703,7 +730,7 @@ select:focus, input[type="number"]:focus {
     <!-- ── Calculation Table ─────────────────────── -->
     <section class="card hidden" id="calcCard">
       <div class="card-header">
-        <div class="step-number">4</div>
+        <div class="step-number">5</div>
         <div class="card-title">Results & Summary</div>
       </div>
       
@@ -786,6 +813,11 @@ select:focus, input[type="number"]:focus {
   const $ = id => document.getElementById(id);
   const companySelect = $('companySelect');
   const barRowsContainer = $('barRows');
+
+  // Binding Wire
+  const bwCompany = $('bwCompany');
+  const bwQty = $('bwQty');
+  const bwPrice = $('bwPrice');
 
   const pricingCard = $('pricingCard');
   const pricingTitle = $('pricingTitle');
@@ -903,7 +935,17 @@ select:focus, input[type="number"]:focus {
     }
   }
 
-  /* ── Recalculate (LOGIC UNCHANGED) ─────── */
+  /* ── Binding Wire ── */
+  function getBindingWireData() {
+    const hasBindingWire = bwCompany.value !== 'none';
+    const qty = parseFloat(bwQty.value) || 0;
+    const price = parseFloat(bwPrice.value) || 0;
+    const amount = hasBindingWire ? (qty * price) : 0;
+    const brandStr = bwCompany.value === 'tata' ? 'Tata Wiron' : (hasBindingWire ? 'Binding Wire' : '');
+    return { hasBindingWire, qty, price, amount, brandStr };
+  }
+
+  /* ── Recalculate ─────── */
   function recalculate() {
     const company = getCompany();
     if (!company) {
@@ -944,6 +986,22 @@ select:focus, input[type="number"]:focus {
       </tr>`;
     });
 
+    // Binding Wire
+    const bw = getBindingWireData();
+    if (bw.hasBindingWire && bw.qty > 0) {
+      grossTotal += bw.amount;
+      totalWeight += bw.qty;
+      const priceStr = formatINR(bw.price) + '/kg';
+      html += `<tr>
+        <td><strong>${bw.brandStr}</strong></td>
+        <td class="num">—</td>
+        <td class="num">—</td>
+        <td class="num">${bw.qty.toFixed(2)} kg</td>
+        <td class="num">${priceStr}</td>
+        <td class="num amount">${formatINR(bw.amount)}</td>
+      </tr>`;
+    }
+
     if (html) { show(calcCard); calcBody.innerHTML = html; }
     else { hide(calcCard); calcBody.innerHTML = ''; }
 
@@ -972,7 +1030,7 @@ select:focus, input[type="number"]:focus {
     recalculate();
   }
 
-  /* ── Create Bill (LOGIC UNCHANGED) ── */
+  /* ── Create Bill ── */
   function createBill() {
     const company = getCompany();
     if (!company) { alert('Please select a company.'); return; }
@@ -997,6 +1055,15 @@ select:focus, input[type="number"]:focus {
       const rateStr = isTata ? formatINR(rate) + '/bar' : formatINR(rate) + '/kg';
       tableRows += `<tr><td>${r.size} mm</td><td class="num">${r.qty}</td><td class="num">${totalWt.toFixed(2)} kg</td><td class="num">${rateStr}</td><td class="num" style="text-align:right;"><strong>${formatINR(amount)}</strong></td></tr>`;
     });
+
+    // Binding Wire
+    const bw = getBindingWireData();
+    if (bw.hasBindingWire && bw.qty > 0) {
+      grossTotal += bw.amount;
+      totalWeight += bw.qty;
+      const rateStr = formatINR(bw.price) + '/kg';
+      tableRows += `<tr><td>${bw.brandStr}</td><td class="num">—</td><td class="num">${bw.qty.toFixed(2)} kg</td><td class="num">${rateStr}</td><td class="num" style="text-align:right;"><strong>${formatINR(bw.amount)}</strong></td></tr>`;
+    }
 
     let discount = 0;
     if (isTata) discount = grossTotal * (parseFloat(tataDiscountInput.value) || 0) / 100;
@@ -1025,7 +1092,7 @@ select:focus, input[type="number"]:focus {
         <table style="width:100%; border-collapse:collapse; margin-bottom:20px;">
           <thead>
             <tr style="border-bottom:2px solid #e2e8f0;">
-              <th style="text-align:left; padding:10px 0; font-size:0.8rem; color:#64748b;">SIZE</th>
+              <th style="text-align:left; padding:10px 0; font-size:0.8rem; color:#64748b;">ITEM / SIZE</th>
               <th style="text-align:right; padding:10px 0; font-size:0.8rem; color:#64748b;">BARS</th>
               <th style="text-align:right; padding:10px 0; font-size:0.8rem; color:#64748b;">WEIGHT</th>
               <th style="text-align:right; padding:10px 0; font-size:0.8rem; color:#64748b;">RATE</th>
@@ -1061,6 +1128,10 @@ select:focus, input[type="number"]:focus {
   
   dyn8mmPrice.addEventListener('input', recalculate);
   dynOtherPrice.addEventListener('input', recalculate);
+
+  bwCompany.addEventListener('change', recalculate);
+  bwQty.addEventListener('input', recalculate);
+  bwPrice.addEventListener('input', recalculate);
 
   createBillBtn.addEventListener('click', createBill);
   $('backBtnOuter').addEventListener('click', closeBill);
