@@ -965,12 +965,12 @@ select:focus, input[type="number"]:focus {
       priceOther = parseFloat(dynOtherPrice.value) || 0;
     }
 
-    let html = '', grossTotal = 0, totalWeight = 0;
+    let html = '', grossTotal = 0, steelWeight = 0;
 
     rows.forEach(r => {
       if (r.qty <= 0) return;
       const wt = weights[r.size], totalWt = wt * r.qty;
-      totalWeight += totalWt;
+      steelWeight += totalWt;
       let rate, amount;
       if (isTata) { rate = TATA_PRICES[r.size]; amount = rate * r.qty; }
       else { rate = r.size === 8 ? price8mm : priceOther; amount = totalWt * rate; }
@@ -986,11 +986,13 @@ select:focus, input[type="number"]:focus {
       </tr>`;
     });
 
+    let displayWeight = steelWeight;
+
     // Binding Wire
     const bw = getBindingWireData();
     if (bw.hasBindingWire && bw.qty > 0) {
       grossTotal += bw.amount;
-      totalWeight += bw.qty;
+      displayWeight += bw.qty;
       const priceStr = formatINR(bw.price) + '/kg';
       html += `<tr>
         <td><strong>${bw.brandStr}</strong></td>
@@ -1008,7 +1010,7 @@ select:focus, input[type="number"]:focus {
     let discount = 0;
     if (isTata) discount = grossTotal * (parseFloat(tataDiscountInput.value) || 0) / 100;
 
-    const transportHamali = Math.floor((totalWeight * 12) / 10);
+    const transportHamali = Math.floor((steelWeight * 12) / 10);
     const grandTotal = isTata ? grossTotal - discount + transportHamali : grossTotal + transportHamali;
 
     let s = '';
@@ -1044,10 +1046,10 @@ select:focus, input[type="number"]:focus {
       priceOther = parseFloat(dynOtherPrice.value) || 0;
     }
 
-    let grossTotal = 0, totalWeight = 0, tableRows = '';
+    let grossTotal = 0, steelWeight = 0, tableRows = '';
     rows.forEach(r => {
       const wt = weights[r.size], totalWt = wt * r.qty;
-      totalWeight += totalWt;
+      steelWeight += totalWt;
       let rate, amount;
       if (isTata) { rate = TATA_PRICES[r.size]; amount = rate * r.qty; }
       else { rate = r.size === 8 ? price8mm : priceOther; amount = totalWt * rate; }
@@ -1056,24 +1058,26 @@ select:focus, input[type="number"]:focus {
       tableRows += `<tr><td>${r.size} mm</td><td class="num">${r.qty}</td><td class="num">${totalWt.toFixed(2)} kg</td><td class="num">${rateStr}</td><td class="num" style="text-align:right;"><strong>${formatINR(amount)}</strong></td></tr>`;
     });
 
+    let displayWeight = steelWeight;
+
     // Binding Wire
     const bw = getBindingWireData();
     if (bw.hasBindingWire && bw.qty > 0) {
       grossTotal += bw.amount;
-      totalWeight += bw.qty;
+      displayWeight += bw.qty;
       const rateStr = formatINR(bw.price) + '/kg';
       tableRows += `<tr><td>${bw.brandStr}</td><td class="num">—</td><td class="num">${bw.qty.toFixed(2)} kg</td><td class="num">${rateStr}</td><td class="num" style="text-align:right;"><strong>${formatINR(bw.amount)}</strong></td></tr>`;
     }
 
     let discount = 0;
     if (isTata) discount = grossTotal * (parseFloat(tataDiscountInput.value) || 0) / 100;
-    const transportHamali = Math.floor((totalWeight * 12) / 10);
+    const transportHamali = Math.floor((steelWeight * 12) / 10);
     const grandTotal = isTata ? grossTotal - discount + transportHamali : grossTotal + transportHamali;
 
     const dateStr = new Date().toLocaleDateString('en-IN', { day:'2-digit', month:'short', year:'numeric' });
 
     let summaryRows = '';
-    summaryRows += `<div style="display:flex; justify-content:space-between; padding:8px 0;"><span style="color:#64748b;">Total Weight</span><strong>${totalWeight.toFixed(2)} kg</strong></div>`;
+    summaryRows += `<div style="display:flex; justify-content:space-between; padding:8px 0;"><span style="color:#64748b;">Total Weight</span><strong>${displayWeight.toFixed(2)} kg</strong></div>`;
     summaryRows += `<div style="display:flex; justify-content:space-between; padding:8px 0;"><span style="color:#64748b;">Item Total</span><strong>${formatINR(grossTotal)}</strong></div>`;
     if (isTata && discount > 0) summaryRows += `<div style="display:flex; justify-content:space-between; padding:8px 0; color:#ef4444;"><span style="color:#ef4444;">Discount</span><strong>-${formatINR(discount)}</strong></div>`;
     summaryRows += `<div style="display:flex; justify-content:space-between; padding:8px 0;"><span style="color:#64748b;">Transport &amp; Hamali</span><strong>${formatINR(transportHamali)}</strong></div>`;
